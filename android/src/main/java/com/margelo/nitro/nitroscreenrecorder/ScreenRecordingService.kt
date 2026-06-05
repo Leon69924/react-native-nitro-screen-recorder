@@ -173,20 +173,28 @@ class ScreenRecordingService : Service() {
       currentRecordingFile =
         RecorderUtils.createOutputFile(recordingsDir, "global_recording")
 
+      // Clamp the capture size to the encoder's real ceiling, preserving aspect
+      // ratio (downscale, never crop). Devices whose screen exceeds the encoder
+      // limit (e.g. Zebra ET40: 1920x1200 screen, encoder max 1920x1088) would
+      // otherwise fail at start. MediaRecorder and the VirtualDisplay surface
+      // must share the same dimensions.
+      val (encodeWidth, encodeHeight) =
+        RecorderUtils.computeEncoderSize(screenWidth, screenHeight)
+
       mediaRecorder = RecorderUtils.setupMediaRecorder(
         this,
         enableMicrophone,
         currentRecordingFile!!,
-        screenWidth,
-        screenHeight,
+        encodeWidth,
+        encodeHeight,
         8 * 1024 * 1024
       ) // 8 Mbps
       mediaRecorder?.prepare()
 
       virtualDisplay = mediaProjection?.createVirtualDisplay(
         "GlobalScreenRecording",
-        screenWidth,
-        screenHeight,
+        encodeWidth,
+        encodeHeight,
         screenDensity,
         DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
         mediaRecorder?.surface,
