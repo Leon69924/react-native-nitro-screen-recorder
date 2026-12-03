@@ -10,6 +10,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.IBinder
 import android.util.Log
+import androidx.annotation.Keep
 import androidx.core.content.ContextCompat
 import com.facebook.proguard.annotations.DoNotStrip
 import com.facebook.react.modules.core.PermissionAwareActivity
@@ -24,7 +25,13 @@ import kotlinx.coroutines.delay
 
 data class Listener<T>(val id: Double, val callback: T)
 
+// Nitro constructs this class from C++ through JNI only (nitroscreenrecorderOnLoad.cpp),
+// so R8 sees no instantiation. With @DoNotStrip alone, an optimizing R8 build
+// (proguard-android-optimize.txt) drops the constructor and field initializers and
+// compiles every instance method to `throw null`. @Keep keeps the constructor and
+// members, as Nitro requires for every Kotlin HybridObject implementation.
 @DoNotStrip
+@Keep
 class NitroScreenRecorder : HybridNitroScreenRecorderSpec() {
 
   private lateinit var mediaProjectionManager: MediaProjectionManager
